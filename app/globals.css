@@ -1,0 +1,14 @@
+:root{--bg:#f3f5fb;--paper:#fff;--ink:#1d2554;--line:#c9cee3;--ticket:#ffd84a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'IBM Plex Sans Thai',sans-serif}
+main{max-width:680px;margin:auto;padding:16px}
+h1{font-size:1.6rem}h2{font-size:1.2rem;margin-top:28px}
+input,select,button{font:inherit;color:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--paper);max-width:100%}
+button{cursor:pointer;background:var(--ink);color:#fff;border-color:var(--ink)}
+button.plain{background:transparent;color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.item{background:var(--paper);border-bottom:1px solid var(--line);padding:12px;justify-content:space-between}
+.ticket{display:grid;grid-template-columns:96px 1fr;background:var(--paper);margin:12px 0}
+.ticket>b{background:var(--ticket);font-size:2.6rem;display:grid;place-items:center;border-right:3px dashed var(--ink)}
+.ticket>div{padding:12px}.ticket img{display:block;width:220px;max-width:100%}
+.note{position:sticky;top:0;background:var(--ticket);padding:10px 16px}

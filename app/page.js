@@ -8,7 +8,7 @@ import { message } from '../lib/supabase';
 
 export default function Page() {
   const [user, setUser] = useState(undefined);
-  const [tab, setTab] = useState('home'), [picked, setPicked] = useState('');
+  const [tab, setTab] = useState('shop'), [picked, setPicked] = useState('');
   const [note, setNote] = useState('');
   useEffect(() => {
     const { data } = db.auth.onAuthStateChange((_, s) => setUser(s?.user ?? null));
@@ -26,7 +26,7 @@ export default function Page() {
       <h1>คิวรับของ</h1>
       {!user ? <Auth run={run}/> : <>
         <nav className="row">
-          {[['home','แนะนำ'],['shop','ร้านค้า'],['orders','คิวของฉัน'],['chat','แชท'],['seller','ร้านของฉัน']].map(([k,l]) =>
+          {[['shop','หน้าแรก'],['home','สำหรับคุณ'],['orders','คิวของฉัน'],['chat','แชท'],['seller','ร้านของฉัน']].map(([k,l]) =>
             <button key={k} className={tab===k?'':'plain'} onClick={() => setTab(k)}>{l}</button>)}
           <button className="plain" onClick={() => db.auth.signOut()}>ออกจากระบบ</button>
         </nav>

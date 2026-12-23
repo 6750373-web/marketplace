@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { db, q, time, statusText } from '../lib/supabase';
+import { db, q, upload, time, statusText } from '../lib/supabase';
 import { Reviews } from './Reviews';
 import Scanner from './Scanner';
 export default function Seller({ user, run }) {
@@ -17,14 +17,20 @@ export default function Seller({ user, run }) {
   const save = async (fn, ok) => { if (await run(fn, ok)) { setF({}); load(); } };
   if (store === undefined) return <p>กำลังโหลดร้าน…</p>;
   if (!store) return <div className="row">{input('shop','ชื่อร้าน')}<button onClick={() => save(() => q(db.from('stores').insert({owner_id:user.id,name:f.shop})),'เปิดร้านแล้ว')}>เปิดร้าน</button></div>;
+  const picker = (label, set) => <label className="pick">📷 {label}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { const file = e.target.files[0]; e.target.value = ''; if (file) set(file); }}/></label>;
+  const setImage = (table, column, id, file) => save(async () => q(db.from(table).update({ [column]: await upload(user.id, file) }).eq('id', id)), 'อัปโหลดรูปแล้ว');
   const bkk = v => new Date(v + '+07:00').toISOString();
   return <>
     <h2>{store.name}</h2>
     <p><button className="plain" onClick={() => save(() => q(db.from('stores').update({ is_open: !store.is_open }).eq('id', store.id)), 'เปลี่ยนสถานะร้านแล้ว')}>{store.is_open ? 'ร้านเปิดอยู่ (แตะเพื่อปิด)' : 'ร้านปิดอยู่ (แตะเพื่อเปิด)'}</button></p>
+    <h2>รูปหน้าร้าน</h2>
+    {store.banner_url && <img className="preview" src={store.banner_url} alt="banner ร้าน"/>}
+    {store.pay_qr_url && <img className="preview qr" src={store.pay_qr_url} alt="QR จ่ายเงิน"/>}
+    <div className="row">{picker('เปลี่ยน banner', file => setImage('stores','banner_url',store.id,file))}{picker('อัปโหลด QR จ่ายเงิน', file => setImage('stores','pay_qr_url',store.id,file))}</div>
     <h2>สแกนรับสินค้า</h2><Scanner run={run} done={load}/>
     <h2>เพิ่มสินค้า</h2><div className="row">{input('name','ชื่อสินค้า')}{input('price','ราคา','number')}{input('stock','จำนวน','number')}{input('category','หมวดหมู่')}
       <button onClick={() => save(() => q(db.from('products').insert({store_id:store.id,name:f.name,price:f.price,stock:f.stock,category:f.category||'ทั่วไป'})),'เพิ่มสินค้าแล้ว')}>เพิ่มสินค้า</button></div>
-    {products.map(p => <div className="row item" key={p.id}><span>{p.name}, เหลือ {p.stock}</span>
+    {products.map(p => <div className="row item" key={p.id}>{p.image_url && <img className="thumb" src={p.image_url} alt={p.name}/>}<span>{p.name}, เหลือ {p.stock}</span>{picker('รูปเมนู', file => setImage('products','image_url',p.id,file))}
       <label>ราคา <input type="number" min="0" defaultValue={p.price} onBlur={e => +e.target.value !== +p.price && save(() => q(db.from('products').update({ price: e.target.value }).eq('id', p.id)), 'แก้ราคาแล้ว')}/></label></div>)}
     <h2>เปิดช่วงเวลารับ</h2><div className="row"><label>เริ่ม {input('from','เริ่ม','datetime-local')}</label><label>ถึง {input('to','ถึง','datetime-local')}</label>{input('cap','รับได้กี่คิว','number')}
       <button disabled={!f.from||!f.to||!f.cap} onClick={() => save(() => q(db.from('pickup_slots').insert({store_id:store.id,starts_at:bkk(f.from),ends_at:bkk(f.to),capacity:f.cap})),'เปิดช่วงเวลาแล้ว')}>เปิดช่วงเวลา</button></div>

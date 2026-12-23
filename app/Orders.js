@@ -5,7 +5,7 @@ import { db, q, time, statusText } from '../lib/supabase';
 export default function Orders({ user, run }) {
   const [orders, setOrders] = useState(null), [qr, setQr] = useState({});
   const load = useCallback(() => run(async () => setOrders(await q(db.from('orders')
-    .select('*, stores(name), pickup_reservations(queue_no, pickup_slots(starts_at))')
+    .select('*, stores(name, pay_qr_url), pickup_reservations(queue_no, pickup_slots(starts_at))')
     .eq('buyer_id', user.id).order('created_at', { ascending:false })))), [user.id, run]);
   useEffect(() => { load(); }, [load]);
   const show = id => run(async () => {
@@ -24,6 +24,7 @@ export default function Orders({ user, run }) {
         {open && <div className="row"><button onClick={() => show(o.id)}>แสดง QR</button>
           {o.status==='pending' && o.payment_status==='unpaid' && <button className="plain" onClick={async () => { await run(() => q(db.rpc('cancel_order',{p_order:o.id})),'ยกเลิกคิวแล้ว'); load(); }}>ยกเลิกคิว</button>}</div>}
         {open && qr[o.id] && <img src={qr[o.id]} alt="QR รับสินค้า"/>}
+        {open && o.payment_status==='unpaid' && o.stores.pay_qr_url && <details><summary>QR จ่ายเงินของร้าน</summary><img src={o.stores.pay_qr_url} alt="QR จ่ายเงิน"/></details>}
         {o.status==='completed' && <ReviewForm order={o} run={run}/>}
       </div></article>; })}
   </>;

@@ -3,7 +3,14 @@ import { db, q, time } from '../lib/supabase';
 const errors = { amount_changed:'ยอดเปลี่ยน กรุณาตรวจสอบใหม่', already_closed:'รอบนี้ปิดไปแล้ว', reason_required:'ต้องระบุเหตุผล', wrong_password:'รหัสผู้จัดการไม่ถูกต้อง' };
 const state = v => v.pay_request === 'told' ? 'ลูกค้าแจ้งโอนแล้ว รอตรวจสอบ' : v.pay_request === 'cash' ? 'เรียกเก็บเงิน' : v.pay_request === 'online' ? 'กำลังจ่ายออนไลน์' : 'ค้างชำระ';
 export default function Bills({ token, show, onOpen, setMsg }) {
-  const [d, setD] = useState({ open:[], history:[] }), seen = useRef(null);
+  const [d, setD] = useState({ open:[], history:[] }), seen = useRef(null), [slips, setSlips] = useState({});
+  async function viewSlips(id) {
+    if (slips[id]) return setSlips(({ [id]: _, ...rest }) => rest);
+    try { const list = await q(db.rpc('r_slip_list', { p_token: token, p_visit: id })); if (!list.length) return setMsg('รอบนี้ไม่มีสลิป'); setSlips(x => ({ ...x, [id]: list })); }
+    catch (e) { setMsg('ดูสลิปไม่สำเร็จ: ' + e.message); }
+  }
+  const slipView = id => <><button className="plain" onClick={() => viewSlips(id)}>{slips[id] ? 'ซ่อนสลิป' : 'ดูสลิป'}</button>
+    {slips[id]?.map(x => <figure key={x.id}><img className="preview qr" src={x.image} alt="สลิป"/><figcaption>ส่ง {time(x.created)} น. ยอดตอนส่ง ฿{x.amount}</figcaption></figure>)}</>;
   const act = useCallback(async (extra = {}) => {
     try {
       const x = await q(db.rpc('r_bill', { p_token: token, ...extra }));
@@ -26,10 +33,11 @@ export default function Bills({ token, show, onOpen, setMsg }) {
   return <><h2>ยอดค้างชำระ ({due.length} โต๊ะ)</h2>
     {due.map(v => <div className="row item" key={v.id}><span><b>โต๊ะ {v.table_no} · ฿{v.due}</b><br/><small>{state(v)}</small></span>
       <button onClick={() => confirm(`ตรวจสอบแล้วว่าได้รับเงิน ฿${v.due} จากโต๊ะ ${v.table_no}?`) && close(v, { p_action:'paid' })}>ได้รับเงินแล้ว</button>
-      <button className="plain" onClick={() => force(v)}>ปิดโดยค้างชำระ</button></div>)}
+      <button className="plain" onClick={() => force(v)}>ปิดโดยค้างชำระ</button>{slipView(v.id)}</div>)}
     {d.open.filter(v => !v.due && v.pay_request === 'cash').map(v => <p key={v.id}>โต๊ะ {v.table_no} เรียกพนักงาน</p>)}
     <details><summary>ประวัติ 30 รอบล่าสุด</summary>{d.history.map(h => <div className="item" key={h.id}>
       <b>โต๊ะ {h.table_no} · ฿{h.amount} · {h.result === 'paid' ? `PAID (${h.method})` : 'ค้างชำระ (อนุมัติปิด)'}</b><br/>
       <small>{new Date(h.closed).toLocaleDateString('th-TH')} {time(h.closed)}{h.reason && ` · ${h.reason}`}</small>
+      {slipView(h.id)}
       {h.orders?.map(o => <div key={o.id}>{o.items.map(i => `${i.name} × ${i.qty}`).join(', ')}{o.status === 'cancelled' && ' (ยกเลิก)'}</div>)}</div>)}</details></>;
 }

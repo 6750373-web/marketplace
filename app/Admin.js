@@ -4,7 +4,7 @@ import Bills from './Bills';
 import MenuAdmin from './MenuAdmin';
 import { db, q, time } from '../lib/supabase';
 // shrink pictures in the browser so they can be stored with the data
-async function shrink(file, max) {
+export async function shrink(file, max) {
   const img = await createImageBitmap(file), k = Math.min(1, max / Math.max(img.width, img.height));
   const c = Object.assign(document.createElement('canvas'), { width: img.width * k, height: img.height * k });
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);

@@ -17,6 +17,10 @@ export default function MenuAdmin({ token, menu, act, pick, setMsg }) {
     setBusy(false);
   }
   const many = (action, extra = {}) => { act(action, { ids, ...extra }); setIds([]); };
+  async function tag(extra) {
+    try { await q(db.rpc('r_tag', { p_token: token, p_ids: ids, ...extra })); await act(); setIds([]); setMsg('บันทึกแล้ว'); }
+    catch (e) { setMsg(e.message === 'promo_too_high' ? 'ราคาโปรต้องต่ำกว่าราคาปกติ' : 'ไม่สำเร็จ: ' + e.message); }
+  }
   const toggle = id => setIds(ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]);
   const all = [...new Set([...cats, ...menu.map(i => i.category)])];
   return <>
@@ -33,6 +37,10 @@ export default function MenuAdmin({ token, menu, act, pick, setMsg }) {
     <h2>เมนูทั้งหมด</h2><small>ติ๊กเลือกเพื่อแก้หลายรายการพร้อมกัน</small>
     {ids.length > 0 && <div className="row bar"><b>เลือก {ids.length}</b>
       <button onClick={() => { const p = prompt('ราคาใหม่ (บาท)'); if (p && +p >= 0) many('edit', { price: +p }); }}>เปลี่ยนราคา</button>
+      <button onClick={() => tag({ p_recommended: true })}>ติดแนะนำ</button>
+      <button className="plain" onClick={() => tag({ p_recommended: false })}>เอาแนะนำออก</button>
+      <button onClick={() => { const p = prompt('ราคาโปร (บาท)'); if (p && +p > 0) tag({ p_promo: +p }); }}>ตั้งราคาโปร</button>
+      <button className="plain" onClick={() => tag({ p_promo: 0 })}>ยกเลิกโปร</button>
       <button className="plain" onClick={() => many('edit', { category: cat })}>ย้ายไป “{cat}”</button>
       <button className="plain" onClick={() => many('edit', { active: false })}>ปิดขาย</button>
       <button className="plain" onClick={() => many('edit', { active: true })}>เปิดขาย</button>
@@ -40,7 +48,7 @@ export default function MenuAdmin({ token, menu, act, pick, setMsg }) {
     {all.filter(c => menu.some(i => i.category === c)).map(c => <section key={c}><h2>{c}</h2><div className="grid">
       {menu.filter(i => i.category === c).map(i => <div className={`food ${ids.includes(i.id) ? 'on' : ''}`} key={i.id}>
         {i.image ? <img src={i.image} alt={i.name}/> : <div className="noimg">ไม่มีรูป</div>}
-        <div><label><input type="checkbox" checked={ids.includes(i.id)} onChange={() => toggle(i.id)}/> {i.name}</label><strong>฿{i.price}</strong>{!i.active && <small>ปิดขาย</small>}
+        <div><label><input type="checkbox" checked={ids.includes(i.id)} onChange={() => toggle(i.id)}/> {i.name}</label><strong>฿{i.price}</strong>{i.recommended && <span className="tag">แนะนำ</span>}{i.promo_price && i.promo_price < i.price && <span className="tag">โปร ฿{i.promo_price}</span>}{!i.active && <small>ปิดขาย</small>}
           {pick('เปลี่ยนรูป', 500, image => act('edit', { ids: [i.id], image }))}</div></div>)}
     </div></section>)}
   </>;

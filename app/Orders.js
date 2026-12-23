@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import QRCode from 'qrcode';
+import { ReviewForm } from './Reviews';
 import { db, q, time, statusText } from '../lib/supabase';
 export default function Orders({ user, run }) {
   const [orders, setOrders] = useState(null), [qr, setQr] = useState({});
@@ -23,6 +24,7 @@ export default function Orders({ user, run }) {
         {open && <div className="row"><button onClick={() => show(o.id)}>แสดง QR</button>
           {o.status==='pending' && o.payment_status==='unpaid' && <button className="plain" onClick={async () => { await run(() => q(db.rpc('cancel_order',{p_order:o.id})),'ยกเลิกคิวแล้ว'); load(); }}>ยกเลิกคิว</button>}</div>}
         {open && qr[o.id] && <img src={qr[o.id]} alt="QR รับสินค้า"/>}
+        {o.status==='completed' && <ReviewForm order={o} run={run}/>}
       </div></article>; })}
   </>;
 }

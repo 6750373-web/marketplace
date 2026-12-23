@@ -3,7 +3,7 @@
 set -e
 dropdb --if-exists mp_test; createdb mp_test
 export PGDATABASE=mp_test
-for f in tests/00_supabase_stub.sql supabase/migrations/001_core_pickup.sql tests/01_flow.sql; do
+for f in tests/00_supabase_stub.sql supabase/migrations/001_core_pickup.sql tests/01_flow.sql supabase/migrations/002_profile_on_signup.sql supabase/migrations/003_reviews_favorites_chat.sql tests/02_social.sql supabase/migrations/004_notify_recommend.sql tests/03_notify.sql; do
   psql -q -v ON_ERROR_STOP=1 -f $f >/dev/null
 done
 echo "flow tests passed"
